@@ -80,7 +80,6 @@ async def process(
         df = df[df['Blocking']!='No']
         if(nonBlocking):
             df = df[df['Non Blocking']!='No']
-        df = df[df['Min Elligible CTC']<=8]
 
 
     # For FTE
