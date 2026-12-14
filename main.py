@@ -89,9 +89,13 @@ async def process(
 
     # Final
     df = df.drop(['Any Active Backlog?','Min Elligible CTC','Blocking', 'Non Blocking'],axis=1)
-    df.to_csv("finalDB.csv", index=False)
+    
+    output_path = "/tmp/finalDB.csv"
+
+    df.to_csv(output_path, index=False)
+
     return FileResponse(
-        "finalDB.csv",
+        output_path,
         media_type="text/csv",
         filename="finalDB.csv"
     )
@@ -112,14 +116,14 @@ def extract_file_id(url):
 
 
 def download_resumes(df):
-    # Remove previous downloads
-    if os.path.exists("resumes"):
-        shutil.rmtree("resumes")
-        
-    os.makedirs("resumes", exist_ok=True)
+    resumes_dir = "/tmp/resumes"
+
+    if os.path.exists(resumes_dir):
+        shutil.rmtree(resumes_dir)
+
+    os.makedirs(resumes_dir, exist_ok=True)
 
     for _, row in df.iterrows():
-
         roll_number = str(row["Roll Number"]).strip()
         name = str(row["Name"]).strip()
         url = str(row["Resume Link"]).strip()
@@ -136,26 +140,25 @@ def download_resumes(df):
         )
 
         filename = f"{roll_number} {name}.pdf"
-        filepath = os.path.join("resumes", filename)
+        filepath = os.path.join(resumes_dir, filename)
 
-        response = requests.get(download_url)
+        response = requests.get(download_url, timeout=30)
 
         if response.status_code == 200:
             with open(filepath, "wb") as f:
                 f.write(response.content)
 
             print(f"Downloaded: {filename}")
-
         else:
             print(f"Failed: {filename} | Status: {response.status_code}")
 
 def create_zip():
-    zip_path = "resumes.zip"
+    resumes_dir = "/tmp/resumes"
+    zip_path = "/tmp/resumes.zip"
 
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zip_file:
-
-        for filename in os.listdir("resumes"):
-            filepath = os.path.join("resumes", filename)
+        for filename in os.listdir(resumes_dir):
+            filepath = os.path.join(resumes_dir, filename)
 
             if os.path.isfile(filepath):
                 zip_file.write(filepath, arcname=filename)
